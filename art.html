@@ -14,6 +14,14 @@
             font-family: "Inconsolata", sans-serif;
         }
 
+        /* final1.jpeg behind everything right of the sidebar, faded way back: the white
+           layer on top sets how light it is (0.8 = image shows at 20%) */
+        body {
+            background:
+                linear-gradient(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.8)),
+                url("content/final1.jpeg") center / cover fixed;
+        }
+
         .sidebar {
             position: fixed;
             left: 0;
@@ -39,7 +47,7 @@
         }
 
         .page-header {
-            background: white;
+            background: transparent;
             padding: 30px 130px 0px;
             text-align: right;
             font-size: 28px;
@@ -63,7 +71,7 @@
 
         .main-content {
             margin-left: 40%;
-            background: white;
+            background: transparent;
             min-height: 100vh;
             padding: 0;
         }
@@ -160,7 +168,7 @@
 
     <div class="page-header">\n"MY LIFE IN ART"____</div>
     <div class="back-arrow">
-        <a href="index.html">01001000010011110100110101000101 "HOME"</a>
+        <a href="indexthree.html">01001000010011110100110101000101 "HOME"</a>
     </div>
 
 

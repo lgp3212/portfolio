@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html> 
+
+<head>
+  <title>Lindsey Pietrewicz</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body,
+    html {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: "Inconsolata", sans-serif;
+    }
+
+
+    .page-header {
+      background: white;
+      padding: 30px 130px 0px;
+      text-align: right;
+      font-size: 28px;
+      font-weight: bold;
+    }
+
+    .back-arrow {
+      position: relative;
+      text-align: right;
+      padding: 10px 0;
+    }
+
+
+    .back-arrow a {
+      color: #c14646;
+      text-decoration: none;
+      font-size: 18px;
+    }
+
+    .back-arrow a:hover {
+      color: #553C9A;
+    }
+
+
+    .section-title {
+      font-size: 20px;
+      margin-bottom: 80px;
+      color: #333;
+    }
+
+
+    .content-footer {
+      text-align: right;
+      padding: 10px 40px;
+      background: white;
+      font-size: 14px;
+    }
+
+
+    .whitimg {
+      background-color: white;
+      position: relative;
+      padding-bottom: 100px;
+    }
+
+    .bio-section {
+      margin-bottom: 40px;
+      font-size: 16px;
+      line-height: 1.7;
+      color: #c14646;
+
+    }
+
+    .favorites-section {
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    .social-links {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      z-index: 100;
+    }
+
+    .social-links a {
+      color: #2d5a3d;
+      text-decoration: none;
+      font-size: 16px;
+      margin-right: 20px;
+    }
+
+    .social-links a:hover {
+      color: #553C9A;
+    }
+
+    .terminal-section {
+      background-color: white;
+      color: #333;
+      font-family: "Inconsolata", monospace;
+      padding-left: 20px;
+      padding-top: 50px;
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.6;
+      text-align: left;
+    }
+
+    .terminal-header {
+      color: #888;
+      font-size: 12px;
+      margin-bottom: 20px;
+    }
+
+    .prompt {
+      color: #c14646;
+    }
+
+    .directory {
+      color: #553C9A;
+    }
+
+    .file {
+      color: #2d5a3d;
+    }
+
+    .comment {
+      color: #666;
+    }
+
+    .terminal-section a {
+      color: #553C9A;
+      text-decoration: none;
+    }
+
+    .terminal-section a:hover {
+      color: #c14646;
+      text-decoration: underline;
+    }
+
+    .cursor {
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+
+      0%,
+      50% {
+        opacity: 1;
+      }
+
+      51%,
+      100% {
+        opacity: 0;
+      }
+    }
+
+    @media screen {
+
+      .page-header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        background: white;
+        padding: 20px;
+        z-index: 100;
+        text-align: center;
+        font-size: 24px;
+        font-weight: bold;
+        box-sizing: border-box;
+      }
+
+      .back-arrow {
+        position: fixed;
+        top: 80px;
+        right: 20px;
+        z-index: 101;
+        background: white;
+        padding: 5px;
+      }
+
+      .whitimg {
+        margin-top: 140px;
+        padding-left: 20px;
+        padding-right: 20px;
+        padding-bottom: 150px;
+      }
+
+      .terminal-section {
+        padding-left: 0px;
+        padding-top: 0px;
+        padding-bottom: 50px;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+    }
+
+    /* visualizer: sits behind the page, invisible until it is actually drawing */
+    #viz {
+      position: fixed;
+      /* right of the text; the ratio is wide enough to fit the whole row of faces */
+      left: 440px;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      aspect-ratio: 2.6;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s;
+    }
+
+    #viz canvas {
+      position: absolute; /* so its own size can't stretch #viz */
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    .viz-on #viz {
+      opacity: 1;
+    }
+
+    .viz-on .page-header,
+    .viz-on .back-arrow,
+    .viz-on .whitimg,
+    .viz-on .terminal-section {
+      background: transparent;
+    }
+
+    /* no room beside the text: full window behind it, very faint */
+    @media (max-width: 900px) {
+
+      #viz {
+        inset: 0;
+        transform: none;
+        aspect-ratio: auto;
+      }
+
+      .viz-on #viz {
+        opacity: 0.12;
+      }
+
+      /* the text scrolls right under the title here, so keep that mostly covered */
+      .viz-on .page-header,
+      .viz-on .back-arrow {
+        background: rgba(255, 255, 255, 0.85);
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="viz" aria-hidden="true"></div>
+
+  <div class="page-header">\n"I LEARNED HTML TO <br> MAKE THIS SITE"</div>
+  <div class="back-arrow">
+    <a href="indexthree.html">01001000010011110100110101000101 "HOME"</a>
+  </div>
+
+
+
+  <div class="whitimg">
+
+    <div class="terminal-section">
+      <div class="terminal-header">lindsey@portfolio:~$</div>
+
+      <div><span class="prompt">$</span> ls projects/</div>
+      <div><span class="directory">audio-processing/</span></div>
+      <div><span class="directory">data-science/</span></div>
+      <div><span class="directory">web-development/</span></div>
+      <br>
+
+      <div><span class="prompt">$</span> cat projects/README.md</div>
+      <div><span class="comment"># Selected Projects</span></div>
+      <br>
+
+      <div><span class="comment">## Audio Processing</span></div>
+      <div>- <a href="https://github.com/lgp3212/edm-style-transfer" target="_blank">edm-style-transfer</a> <span class="comment">#
+        MIR, deep learning (VQ-VAE) </span></div>
+      <div>- <a href="https://github.com/lgp3212/stem_mixer" target="_blank">stem-mixer</a> <span class="comment">#
+          librosa, numpy </span></div>
+      <div>- <a href="https://github.com/lgp3212/bayesian-beats" target="_blank">bayesian-beats</a> <span
+          class="comment"># supercollider, pythonosc </span></div>
+      <br>
+
+      <div><span class="comment">## Data Science</span></div>
+      <div>- <a href="https://github.com/lgp3212/rate-my-professor" target="_blank">rate-my-professor</a> <span class="comment"># pca,
+          logistic regression, scipy </span></div>
+      <div>- <a href="https://github.com/lgp3212/playlist-generator" target="_blank">playlist-generator</a> <span
+          class="comment"># matplotlib, pandas, sklearn</span></div>
+      <br>
+
+      <div><span class="comment">## Web Development</span></div>
+      <div>- <a href="https://github.com/lgp3212/runner-vision" target="_blank">runner-vision</a> <span class="comment">#
+          langgraph, fastapi </span></div>
+      <div>- <a href="https://github.com/lgp3212/portfolio" target="_blank">portfolio</a> <span class="comment"># html,
+          css</span></div>
+      <br>
+
+      <div><span class="prompt">$</span> git status</div>
+      <div>On branch main</div>
+      <div>Your branch is up to date with 'origin/main'.</div>
+      <div>nothing to commit, working tree clean</div>
+      <br>
+
+      <div><span class="prompt">$</span> echo "I learned HTML to make this site"</div>
+      <div>I learned HTML to make this site</div>
+      <br>
+
+      <div><span class="prompt">$</span> <span class="cursor">█</span></div>
+    </div>
+  </div>
+
+  <script type="module">
+    // Runs sub/ok-web.ck (ChucK/ChuGL) behind the page, from the first click/tap/keypress.
+    // If anything is missing or fails, .viz-on is never set and the page stays plain white.
+    const TEXTURES = [
+      'download.png', 'IMG_7098.jpeg',
+      'face1_transparent.png', 'face2_transparent.png', 'face3_transparent.png', 'face4_transparent.png',
+      'caption_noisy.png', 'caption_high.png', 'caption_allcrossed.png', 'caption_thanks.png',
+    ];
+    const GESTURES = ['click', 'pointerup', 'keydown'];
+    const root = document.documentElement;
+    const log = (...args) => console.log('[viz]', ...args);
+
+    let started = false;
+
+    // (localStorage, not sessionStorage: Chrome revives stale sessionStorage values when a
+    // page switches in or out of isolation)
+    // remember a click that lands before the one-time reload below, so it isn't lost
+    const early = () => localStorage.setItem('viz-clicked', Date.now());
+    for (const type of GESTURES) addEventListener(type, early, { passive: true });
+
+    // WebChuGL needs SharedArrayBuffer, which needs COOP/COEP headers. Static hosts can't
+    // send those, so sw.js adds them to this page. They only apply to a fresh load, hence
+    // one quick reload on a visitor's first visit.
+    async function isolate() {
+      if (crossOriginIsolated) {
+        localStorage.removeItem('viz-reloaded');
+        return true;
+      }
+      if (!('serviceWorker' in navigator)) return false;
+      await navigator.serviceWorker.register('sw.js', { scope: 'code' });
+      await navigator.serviceWorker.ready;
+      if (Date.now() - localStorage.getItem('viz-reloaded') < 30000) return false; // just tried, don't loop
+      localStorage.setItem('viz-reloaded', Date.now());
+      location.replace(location.pathname + location.search);
+      return false;
+    }
+
+    // WebChuGL grabs the keyboard, clipboard and focus for its canvas, which would kill
+    // scrolling, tabbing to links and copying text. It still gets the keys, it just
+    // can't cancel what they normally do.
+    function keepPageUsable() {
+      for (const type of ['keydown', 'keyup']) {
+        addEventListener(type, e => { e.preventDefault = () => { }; }, { capture: true });
+      }
+      for (const type of ['copy', 'cut', 'paste']) {
+        addEventListener(type, e => e.stopImmediatePropagation(), { capture: true });
+      }
+    }
+
+    async function start() {
+      if (started) return;
+      started = true;
+      const focused = document.activeElement;
+      let ck;
+      try {
+        const canvas = document.createElement('canvas');
+        document.getElementById('viz').replaceChildren(canvas);
+
+        const { default: ChuGL } = await import('https://cdn.jsdelivr.net/npm/webchugl/+esm');
+        ck = await ChuGL.init({
+          canvas,
+          serviceWorker: false,               // handled by isolate()
+          audioConfig: { sampleRate: 44100 }, // hzbin() in the .ck assumes 44100
+        });
+
+        // the canvas needs focus to hear the keyboard (space = "dope"), but don't steal it
+        // from someone who has tabbed to a link
+        const focusCanvas = () => canvas.focus({ preventScroll: true });
+        if (focused !== document.body) focused.focus({ preventScroll: true });
+        else focusCanvas();
+        addEventListener('click', e => { if (!e.target.closest?.('a')) focusCanvas(); });
+
+        // same folder layout in the virtual filesystem, so me.dir() + "x.png" just works
+        await Promise.all([...TEXTURES, 'ok-web.ck'].map(f => ck.loadFile('sub/' + f, '/sub/' + f)));
+
+        const result = await ck.runFile('/sub/ok-web.ck');
+        if (result.error !== null) throw new Error(result.error);
+
+        // reveal only once it has really drawn something
+        const first = ck.frameCount();
+        while (ck.frameCount() < first + 3) await new Promise(requestAnimationFrame);
+        root.classList.add('viz-on');
+      } catch (err) {
+        log('visualizer unavailable:', err);
+        root.classList.remove('viz-on');
+        try { ck?.destroy(); } catch { }
+        return;
+      }
+      ck.requestMicrophone().catch(err => log('no microphone, visuals stay at rest:', err));
+    }
+
+    try {
+      if (!navigator.gpu || !(await navigator.gpu.requestAdapter())) {
+        log('WebGPU not available');
+      } else if (await isolate()) {
+        keepPageUsable();
+        for (const type of GESTURES) {
+          removeEventListener(type, early);
+          addEventListener(type, start, { passive: true });
+        }
+        const clicked = Date.now() - localStorage.getItem('viz-clicked') < 30000;
+        localStorage.removeItem('viz-clicked');
+        if (clicked) start();
+      }
+    } catch (err) {
+      log('visualizer unavailable:', err);
+    }
+
+    // WebChuGL shuts down when you leave the page. If the browser restores the page
+    // from memory (back button), go back to white and wait for the next click.
+    addEventListener('pageshow', e => {
+      if (!e.persisted) return;
+      root.classList.remove('viz-on');
+      started = false;
+    });
+  </script>
+
+</body>
+
+</html>

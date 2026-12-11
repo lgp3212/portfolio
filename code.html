@@ -194,14 +194,75 @@
         line-height: 1.4;
       }
     }
+
+    /* visualizer: sits behind the page, invisible until it is actually drawing */
+    /* the 3 faces at full window height, against the right edge. When the window gets
+       narrow they stop at the text and run off the right side instead of shrinking. */
+    #viz {
+      --crop: 1.05; /* width of the faces' area, as a fraction of the window height */
+      --w: calc(100vh * var(--crop));
+      position: fixed;
+      top: 0;
+      left: max(460px, calc(100vw - var(--w)));
+      height: 100vh;
+      width: var(--w);
+      overflow: hidden;
+      /* fade out the top: the LINDSEYp watermark would sit on the HOME link */
+      mask-image: linear-gradient(to bottom, transparent 18%, black 27%);
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s;
+    }
+
+    /* the whole scene, wide enough that the first face isn't cut off; #viz crops it */
+    #viz-stage {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      aspect-ratio: 2.9; /* a bit wider than the scene, so the first face has room on its left */
+    }
+
+    #viz canvas {
+      position: absolute; /* so its own size can't stretch #viz */
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    .viz-on #viz {
+      opacity: 1;
+    }
+
+    .viz-on .page-header,
+    .viz-on .back-arrow,
+    .viz-on .whitimg,
+    .viz-on .terminal-section {
+      background: transparent;
+    }
+
+    @media (max-width: 900px) {
+
+      /* the text scrolls right under the title here, so keep that mostly covered */
+      .viz-on .page-header,
+      .viz-on .back-arrow {
+        background: rgba(255, 255, 255, 0.85);
+      }
+    }
   </style>
 </head>
 
 <body>
 
+  <div id="viz" aria-hidden="true">
+    <div id="viz-stage"></div>
+  </div>
+
   <div class="page-header">\n"I LEARNED HTML TO <br> MAKE THIS SITE"</div>
   <div class="back-arrow">
-    <a href="index.html">01001000010011110100110101000101 "HOME"</a>
+    <a href="indexthree.html">01001000010011110100110101000101 "HOME"</a>
   </div>
 
 
@@ -257,6 +318,114 @@
       <div><span class="prompt">$</span> <span class="cursor">█</span></div>
     </div>
   </div>
+
+  <script type="module">
+    // Runs sub/ok-web-3.ck (ChucK/ChuGL) behind the page as soon as it loads, then asks for the mic.
+    // If anything is missing or fails, .viz-on is never set and the page stays plain white.
+    const TEXTURES = [
+      'download.png', 'IMG_7098.jpeg',
+      'face1_transparent.png', 'face2_transparent.png', 'face3_transparent.png', 'face4_transparent.png',
+      'caption_noisy.png', 'caption_high.png', 'caption_allcrossed.png', 'caption_thanks.png',
+    ];
+    const root = document.documentElement;
+    const log = (...args) => console.log('[viz]', ...args);
+
+    let started = false;
+
+    // WebChuGL needs SharedArrayBuffer, which needs COOP/COEP headers. Static hosts can't
+    // send those, so sw.js adds them to this page. They only apply to a fresh load, hence
+    // one quick reload on a visitor's first visit.
+    async function isolate() {
+      if (crossOriginIsolated) {
+        localStorage.removeItem('viz-reloaded');
+        return true;
+      }
+      if (!('serviceWorker' in navigator)) return false;
+      await navigator.serviceWorker.register('sw.js', { scope: 'code' });
+      await navigator.serviceWorker.ready;
+      // (localStorage, not sessionStorage: Chrome revives stale sessionStorage values when a
+      // page switches in or out of isolation)
+      if (Date.now() - localStorage.getItem('viz-reloaded') < 30000) return false; // just tried, don't loop
+      localStorage.setItem('viz-reloaded', Date.now());
+      location.replace(location.pathname + location.search);
+      return false;
+    }
+
+    // WebChuGL grabs the keyboard, clipboard and focus for its canvas, which would kill
+    // scrolling, tabbing to links and copying text. It still gets the keys, it just
+    // can't cancel what they normally do.
+    function keepPageUsable() {
+      for (const type of ['keydown', 'keyup']) {
+        addEventListener(type, e => { e.preventDefault = () => { }; }, { capture: true });
+      }
+      for (const type of ['copy', 'cut', 'paste']) {
+        addEventListener(type, e => e.stopImmediatePropagation(), { capture: true });
+      }
+    }
+
+    async function start() {
+      if (started) return;
+      started = true;
+      const focused = document.activeElement;
+      let ck;
+      try {
+        const canvas = document.createElement('canvas');
+        document.getElementById('viz-stage').replaceChildren(canvas);
+
+        const { default: ChuGL } = await import('https://cdn.jsdelivr.net/npm/webchugl/+esm');
+        ck = await ChuGL.init({
+          canvas,
+          serviceWorker: false,               // handled by isolate()
+          audioConfig: { sampleRate: 44100 }, // hzbin() in the .ck assumes 44100
+        });
+
+        // the canvas needs focus to hear the keyboard (space = "dope"), but don't steal it
+        // from someone who has tabbed to a link
+        const focusCanvas = () => canvas.focus({ preventScroll: true });
+        if (focused !== document.body) focused.focus({ preventScroll: true });
+        else focusCanvas();
+        addEventListener('click', e => { if (!e.target.closest?.('a')) focusCanvas(); });
+
+        // same folder layout in the virtual filesystem, so me.dir() + "x.png" just works
+        await Promise.all([...TEXTURES, 'ok-web-3.ck'].map(f => ck.loadFile('sub/' + f, '/sub/' + f)));
+
+        const result = await ck.runFile('/sub/ok-web-3.ck');
+        if (result.error !== null) throw new Error(result.error);
+
+        // reveal only once it has really drawn something
+        const first = ck.frameCount();
+        while (ck.frameCount() < first + 3) await new Promise(requestAnimationFrame);
+        root.classList.add('viz-on');
+      } catch (err) {
+        log('visualizer unavailable:', err);
+        root.classList.remove('viz-on');
+        try { ck?.destroy(); } catch { }
+        return;
+      }
+      // Browsers may keep audio paused until a click/tap/keypress; WebChuGL resumes it then.
+      ck.requestMicrophone().then(() => ck.audioContext.resume()).catch(err => log('no microphone, visuals stay at rest:', err));
+    }
+
+    try {
+      if (!navigator.gpu || !(await navigator.gpu.requestAdapter())) {
+        log('WebGPU not available');
+      } else if (await isolate()) {
+        keepPageUsable();
+        start();
+      }
+    } catch (err) {
+      log('visualizer unavailable:', err);
+    }
+
+    // WebChuGL shuts down when you leave the page. If the browser restores the page
+    // from memory (back button), start it again.
+    addEventListener('pageshow', e => {
+      if (!e.persisted) return;
+      root.classList.remove('viz-on');
+      started = false;
+      if (crossOriginIsolated && navigator.gpu) start();
+    });
+  </script>
 
 </body>
 
