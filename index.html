@@ -15,16 +15,25 @@
       font-family: "Inconsolata", sans-serif;
     }
 
+    /* the header is now just the frame; the faded drawing lives in ::before
+       so its 0.7 opacity doesn't also fade the flickering image */
     .bgimg {
-    background-image: url("content/facecard-transparent.png");
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: center;
-    height: 675px;
-    opacity: 0.7;
-    position: relative;
-    overflow: hidden;
-  }
+      height: 100vh;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bgimg::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: url("content/facecard-handmade.png");
+      background-size: auto 100%;               /* full height, columns touch the bottom */
+      background-repeat: no-repeat;
+      background-position: left 15vw bottom;    /* extra width runs off the right */
+      opacity: 0.7;
+      z-index: 0;
+    }
 
     .bgimg-video-shadow {
       position: absolute;
@@ -33,17 +42,43 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      opacity: 0;                        
+      opacity: 0;
       filter: grayscale(1);
       mix-blend-mode: multiply;
       pointer-events: none;
       z-index: 1;
-      animation: fadeInVideo 4s ease-in 0.5s forwards;             
+      animation: fadeInVideo 4s ease-in 0.5s forwards;
     }
 
     @keyframes fadeInVideo {
       from { opacity: 0; }
       to   { opacity: 0.6; }
+    }
+
+    /* flickering "WAS HERE" overlay: a full-window layer above everything,
+       clicks pass straight through it */
+    #flicker-stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 2000;
+    }
+
+    #flicker {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 100%;
+      height: auto;
+      transform: translate(-50%, -50%) scale(0.3);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #flicker { opacity: 0.5 !important; transform: translate(-50%, -50%) scale(0.5) !important; }
     }
 
     .nav-top {
@@ -56,7 +91,7 @@
 
     .nav-link {
       display: block;
-      color: #c14646;
+      color: black;
       text-decoration: underline;
       margin-bottom: 0px;
       font-family: inherit;
@@ -89,7 +124,10 @@
     @media screen and (max-width: 550px) {
 
       .bgimg {
-        height: 82vh;
+        height: 100vh;
+      }
+
+      .bgimg::before {
         background-size: 160%;
         background-position: right;
       }
@@ -135,7 +173,7 @@
   </header>
 
   <footer
-    style="display: flex; justify-content: space-between; align-items: flex-end; padding: 10px; background: white; font-size: 14px;">
+    style="position: fixed; bottom: 0; left: 0; z-index: 10; padding: 10px; background: transparent; font-size: 14px;">
     <div class="nav-top" style="position: static; padding: 0;">
       <a href="me.html" class="nav-link">0100110101000101 "ME"</a>
       <a href="code.html" class="nav-link">01000011010011110100010001000101 "CODE"</a>
@@ -143,6 +181,175 @@
       <a href="ant.html" class="nav-link etc">____________________________"ETCETERA"</a>
     </div>
   </footer>
+
+  <div id="flicker-stage" aria-hidden="true">
+    <img id="flicker" src="content/was-here-transparent.png" alt="">
+  </div>
+
+  <script>
+    (function () {
+      const img = document.getElementById('flicker');
+      const hdr = document.getElementById('home');
+      const stage = document.getElementById('flicker-stage');
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      // ---- knobs ----
+      const MAX_OPACITY = 1;      // how dark it gets (0–1)
+      const CANDIDATES = 12;      // spots tried each time; more = stronger pull to empty areas
+      const BG_SRC = 'content/facecard-handmade.png';
+      // images the flicker alternates between (first one is also the intro)
+      const FLASH_SRCS = ['content/was-here-transparent.png', 'content/math-transparent.png'];
+      // ----------------
+
+      // preload the flash images; aspect ratio comes from whichever is showing
+      const flashes = FLASH_SRCS.map(src => { const im = new Image(); im.src = src; return im; });
+      let cur = 0;
+      const ar = () => { const f = flashes[cur]; return f.naturalWidth ? f.naturalWidth / f.naturalHeight : 1237 / 1004; };
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const rand = (a, b) => a + Math.random() * (b - a);
+      const randInt = (a, b) => Math.floor(rand(a, b + 1));
+
+      // ---- darkness map of the background drawing ----
+      // A small grid of how much ink is at each spot, as a summed-area table
+      // so the ink under any rectangle can be added up instantly.
+      let map = null;
+      const bg = new Image();
+      bg.src = BG_SRC;
+
+      function buildMap() {
+        map = null;
+        try {
+          const W = stage.clientWidth, H = stage.clientHeight;      // whole window
+          const hr = hdr.getBoundingClientRect();                     // where the drawing sits
+          const HW = hr.width, HH = hr.height;
+          const gw = 80, gh = Math.max(1, Math.round(gw * H / W));
+          const c = document.createElement('canvas');
+          c.width = gw; c.height = gh;
+          const ctx = c.getContext('2d');
+          // same layout as the CSS background
+          let dw, dh, dx, dy;
+          if (window.innerWidth <= 550) {          // background-size:160%; position:right
+            dw = 1.6 * HW; dh = dw * bg.naturalHeight / bg.naturalWidth;
+            dx = HW - dw; dy = (HH - dh) / 2;
+          } else {                                 // full height, 15vw from left, bottom
+            const k = HH / bg.naturalHeight;
+            dw = bg.naturalWidth * k; dh = HH;
+            dx = 0.15 * window.innerWidth; dy = 0;
+          }
+          dx += hr.left; dy += hr.top;
+          const sx = gw / W, sy = gh / H;
+          ctx.drawImage(bg, dx * sx, dy * sy, dw * sx, dh * sy);
+          const px = ctx.getImageData(0, 0, gw, gh).data;  // throws if opened as a local file
+          const sat = new Float32Array((gw + 1) * (gh + 1));
+          for (let y = 0; y < gh; y++) {
+            let row = 0;
+            for (let x = 0; x < gw; x++) {
+              row += px[(y * gw + x) * 4 + 3] / 255;
+              sat[(y + 1) * (gw + 1) + x + 1] = sat[y * (gw + 1) + x + 1] + row;
+            }
+          }
+          map = { sat, gw, gh, sx, sy };
+        } catch (e) {
+          map = null;                              // fall back to plain random spots
+        }
+      }
+
+      // average ink under a screen rectangle (only the part that's on screen)
+      function darkness(x0, y0, x1, y1) {
+        if (!map) return 0;
+        const { sat, gw, gh, sx, sy } = map;
+        const a = Math.max(0, Math.min(gw, Math.floor(x0 * sx)));
+        const b = Math.max(0, Math.min(gw, Math.ceil(x1 * sx)));
+        const c = Math.max(0, Math.min(gh, Math.floor(y0 * sy)));
+        const d = Math.max(0, Math.min(gh, Math.ceil(y1 * sy)));
+        const area = (b - a) * (d - c);
+        if (area <= 0) return 1;
+        const S = (x, y) => sat[y * (gw + 1) + x];
+        return (S(b, d) - S(a, d) - S(b, c) + S(a, c)) / area;
+      }
+
+      // one random size + position
+      function candidate(s) {
+        const W = stage.clientWidth, H = stage.clientHeight;
+        const ih = W / ar();
+        const fx = (W - W * s) / 2, fy = (H - ih * s) / 2;
+        const x = rand(-1, 1) * Math.abs(fx) * 0.9;
+        const y = rand(-1, 1) * Math.abs(fy) * 0.9;
+        const cx = W / 2 + x, cy = H / 2 + y, hw = W * s / 2, hh = ih * s / 2;
+        return { s, x, y, score: darkness(cx - hw, cy - hh, cx + hw, cy + hh) };
+      }
+
+      let shown = 0;                               // how many times it has appeared
+      function randomScale() {
+        const W = stage.clientWidth, H = stage.clientHeight;
+        const ih = W / ar();
+        const contain = Math.min(1, H / ih);
+        const cover = Math.max(1, H / ih);
+        const n = shown++;
+        // first 2 appearances: the whole phrase, fully on screen and readable
+        if (n < 2) return contain * rand(0.85, 0.98);
+        // next 3 are always big
+        const r = n < 5 ? 0.5 + Math.random() * 0.5 : Math.random();
+        if (r < 0.07) return contain * rand(0.20, 0.40);   // small  (7%)
+        if (r < 0.20) return contain * rand(0.50, 0.90);   // medium (13%)
+        if (r < 0.50) return cover * rand(1.0, 1.15);      // full screen (30%)
+        return cover * rand(1.3, 2.8);                     // bigger than the frame (50%)
+      }
+
+      // try several spots at this size, keep one of the emptiest
+      function target() {
+        const s = randomScale();
+        const tries = [];
+        for (let i = 0; i < CANDIDATES; i++) tries.push(candidate(s));
+        tries.sort((p, q) => p.score - q.score);
+        return tries[randInt(0, Math.min(2, tries.length - 1))];  // one of the best 3, for variety
+      }
+
+      function place(t) {
+        img.style.transform =
+          `translate(calc(-50% + ${t.x}px), calc(-50% + ${t.y}px)) scale(${t.s})`;
+      }
+
+      async function flicker(n) {
+        for (let i = 0; i < n; i++) {
+          img.style.opacity = Math.random() < 0.5 ? 0 : rand(0.55, 1) * MAX_OPACITY;
+          await sleep(rand(30, 120));
+        }
+      }
+
+      async function run() {
+        while (true) {
+          img.style.opacity = 0;
+          await sleep(rand(150, 900));             // blank
+          const intro = shown < 2;                 // still on the full-phrase intro?
+          // pick the image: intro = bold "WAS HERE", then alternate
+          cur = intro ? 0 : (cur + 1) % flashes.length;
+          img.src = flashes[cur].src;
+          place(target());                         // jump to a new spot while hidden
+          await flicker(randInt(3, 7));            // flicker on
+          img.style.opacity = MAX_OPACITY;
+          await sleep(intro ? rand(1000, 1600)     // hold (longer on the intro so it can be read)
+                            : rand(300, 1200));
+          if (Math.random() < 0.35) {              // sometimes stutter mid-hold
+            await flicker(randInt(2, 4));
+            img.style.opacity = MAX_OPACITY;
+            await sleep(rand(200, 700));
+          }
+          await flicker(randInt(2, 5));            // flicker off
+        }
+      }
+
+      let t;
+      ['resize', 'scroll'].forEach(ev => window.addEventListener(ev, () => {
+        clearTimeout(t);
+        t = setTimeout(() => { if (bg.complete) buildMap(); }, 200);
+      }, { passive: true }));
+
+      const loaded = el => el.complete ? Promise.resolve()
+        : new Promise(r => { el.onload = r; el.onerror = r; });
+      Promise.all([loaded(img), loaded(bg), ...flashes.map(loaded)]).then(() => { buildMap(); run(); });
+    })();
+  </script>
 
 </body>
 

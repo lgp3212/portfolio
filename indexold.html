@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lindsey Pietrewicz</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body,
+    html {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: "Inconsolata", sans-serif;
+    }
+
+    .bgimg {
+    background-image: url("content/facecard-transparent.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    height: 675px;
+    opacity: 0.7;
+    position: relative;
+    overflow: hidden;
+  }
+
+    .bgimg-video-shadow {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;                        
+      filter: grayscale(1);
+      mix-blend-mode: multiply;
+      pointer-events: none;
+      z-index: 1;
+      animation: fadeInVideo 4s ease-in 0.5s forwards;             
+    }
+
+    @keyframes fadeInVideo {
+      from { opacity: 0; }
+      to   { opacity: 0.6; }
+    }
+
+    .nav-top {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      z-index: 1000;
+      padding: 10px;
+    }
+
+    .nav-link {
+      display: block;
+      color: #c14646;
+      text-decoration: underline;
+      margin-bottom: 0px;
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    .nav-link.etc {
+    color: black;
+    }
+
+    .nav-link.etc:hover {
+        color: #553C9A;
+    }
+
+    .nav-link:hover {
+      color: #553C9A;
+    }
+
+    .nav-bottom-right {
+      position: fixed;
+      z-index: 1000;
+      padding: 10px;
+    }
+
+    .nav-bottom-right p {
+      margin: 0;
+      color: #333;
+    }
+
+    @media screen and (max-width: 550px) {
+
+      .bgimg {
+        height: 82vh;
+        background-size: 160%;
+        background-position: right;
+      }
+
+      .nav-top {
+        padding: 5px;
+        font-size: 14px;
+      }
+
+      .nav-link {
+        font-size: 14px;
+        margin-bottom: 2px;
+        line-height: 1.2;
+      }
+
+      footer {
+        padding: 5px;
+        font-size: 10px;
+      }
+
+      body {
+        font-size: 12px;
+      }
+
+      footer p {
+        display: none;
+      }
+
+      .nav-bottom-right {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+
+  <header class="bgimg" id="home">
+    <!--<video class="bgimg-video-shadow" autoplay muted loop playsinline>
+      <source src="content/batch_norm_installation.mp4" type="video/mp4">
+    </video> -->
+  </header>
+
+  <footer
+    style="display: flex; justify-content: space-between; align-items: flex-end; padding: 10px; background: white; font-size: 14px;">
+    <div class="nav-top" style="position: static; padding: 0;">
+      <a href="me.html" class="nav-link">0100110101000101 "ME"</a>
+      <a href="code.html" class="nav-link">01000011010011110100010001000101 "CODE"</a>
+      <a href="art.html" class="nav-link">010000010111001001110100 "PORTFOLIO"</a>
+      <a href="ant.html" class="nav-link etc">____________________________"ETCETERA"</a>
+    </div>
+  </footer>
+
+</body>
+
+</html>
